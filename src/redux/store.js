@@ -1,0 +1,48 @@
+import { configureStore } from '@reduxjs/toolkit';
+import { authApi } from './authApi';
+import { academicApi } from './academicApi';
+import { coursesApi } from './coursesApi';
+import { studentsApi } from './studentsApi';
+import { teachersApi } from './teachersApi';
+import { teacherApi } from './teacherApi';
+import { profileApi } from './profileApi';
+import { adminApi } from './adminApi';
+import { superAdminApi } from './superAdminApi';
+import { schoolApi } from './schoolApi';
+import { subjectsApi } from './subjectsApi';
+import { attendanceApi } from './attendanceApi';
+import { feeApi } from './feeApi';
+
+export const store = configureStore({
+  reducer: {
+    [authApi.reducerPath]: authApi.reducer,
+    [academicApi.reducerPath]: academicApi.reducer,
+    [coursesApi.reducerPath]: coursesApi.reducer,
+    [studentsApi.reducerPath]: studentsApi.reducer,
+    [teachersApi.reducerPath]: teachersApi.reducer,
+    [teacherApi.reducerPath]: teacherApi.reducer,
+    [profileApi.reducerPath]: profileApi.reducer,
+    [adminApi.reducerPath]: adminApi.reducer,
+    [superAdminApi.reducerPath]: superAdminApi.reducer,
+    [schoolApi.reducerPath]: schoolApi.reducer,
+    [subjectsApi.reducerPath]: subjectsApi.reducer,
+    [attendanceApi.reducerPath]: attendanceApi.reducer,
+    [feeApi.reducerPath]: feeApi.reducer,
+  },
+  middleware: (getDefaultMiddleware) =>
+    getDefaultMiddleware().concat(
+      authApi.middleware,
+      academicApi.middleware,
+      coursesApi.middleware,
+      studentsApi.middleware,
+      teachersApi.middleware,
+      teacherApi.middleware,
+      profileApi.middleware,
+      adminApi.middleware,
+      superAdminApi.middleware,
+      schoolApi.middleware,
+      subjectsApi.middleware,
+      attendanceApi.middleware,
+      feeApi.middleware,
+    ),
+});
