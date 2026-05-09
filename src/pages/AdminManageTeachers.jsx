@@ -117,9 +117,14 @@ const AdminManageTeachers = () => {
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       {teacher.email}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {/* <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       {teacher.subject}
-                    </td>
+                    </td> */}
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+  {Array.isArray(teacher.subjectsTeaching)
+    ? teacher.subjectsTeaching.join(', ')
+    : teacher.subjectsTeaching || 'Not set'}
+</td>
                     <td className="px-6 py-4 text-sm text-gray-500">
                       {teacher.assignedClasses && teacher.assignedClasses.length > 0 ? (
                         <div className="flex flex-wrap gap-1">

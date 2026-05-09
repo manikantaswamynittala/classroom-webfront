@@ -168,11 +168,25 @@
     outline-offset: 2px;
   }
 
+  [data-theme='dark'] input,
+  [data-theme='dark'] textarea,
   [data-theme='dark'] select,
   [data-theme='dark'] option,
   [data-theme='dark'] optgroup {
     color: rgb(var(--color-text));
     background-color: rgb(var(--color-card));
+  }
+
+  [data-theme='dark'] input::placeholder,
+  [data-theme='dark'] textarea::placeholder {
+    color: rgb(var(--color-text-muted));
+  }
+
+  [data-theme='dark'] input:disabled,
+  [data-theme='dark'] textarea:disabled,
+  [data-theme='dark'] select:disabled {
+    color: rgb(var(--color-text-muted));
+    background-color: rgb(var(--color-card-alt));
   }
 }
 

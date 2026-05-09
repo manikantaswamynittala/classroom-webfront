@@ -13,7 +13,20 @@ const DashboardCard = ({ title, value, icon: Icon, color = 'blue', description }
     secondary: 'bg-card-alt border-border text-text-muted'
   };
 
+  const iconColorMap = {
+    blue: 'text-primary',
+    green: 'text-green-600',
+    purple: 'text-purple-600',
+    yellow: 'text-yellow-600',
+    red: 'text-red-600',
+    success: 'text-success',
+    danger: 'text-danger',
+    warning: 'text-warning',
+    secondary: 'text-text-muted'
+  };
+
   const selectedColor = colorClasses[color] || colorClasses.blue;
+  const selectedIconColor = iconColorMap[color] || iconColorMap.blue;
   
   // Create icon background color by extracting the background color
   const iconBgColor = selectedColor.split(' ').find(cls => cls.startsWith('bg-')) || 'bg-blue-50';
@@ -29,8 +42,8 @@ const DashboardCard = ({ title, value, icon: Icon, color = 'blue', description }
           )}
         </div>
         {Icon && (
-          <div className={`p-3 rounded-full ${iconBgColor} opacity-20`}>
-            <Icon className="w-6 h-6" />
+          <div className={`p-3 rounded-full ${iconBgColor} opacity-30`}>
+            <Icon className={`w-6 h-6 ${selectedIconColor}`} />
           </div>
         )}
       </div>

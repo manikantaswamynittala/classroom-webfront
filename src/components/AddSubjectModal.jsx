@@ -113,6 +113,7 @@ const AddSubjectModal = ({ isOpen, onClose, classId, subject, teachers }) => {
 
   // 📚 List of common academic subjects
   const commonSubjects = [
+    'Telugu',
     'Mathematics',
     'Science',
     'English',

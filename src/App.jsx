@@ -1,11 +1,13 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { SidebarProvider } from './context/SidebarContext';
 import { ROUTES, ROLES } from './routes';
 
 // Layout Components
 import Navbar from './components/Navbar';
 import Sidebar from './components/Sidebar';
+import SplashScreen from './components/SplashScreen';
 
 // Route Protection
 import ProtectedRoute from './components/ProtectedRoute';
@@ -28,18 +30,19 @@ import StudentChapter from './pages/StudentChapter';
 import StudentLesson from './pages/StudentLesson';
 import StudentRecordedVideos from './pages/StudentRecordedVideos';
 import StudentLiveClasses from './pages/StudentLiveClasses';
-import StudentTest from './pages/StudentTest';
-import StudentQuizResult from './pages/StudentQuizResult';
 import StudentAnalytics from './pages/StudentAnalytics';
 import StudentDoubts from './pages/StudentDoubts';
 import StudentSchedule from './pages/StudentSchedule';
 import StudentProfile from './pages/StudentProfile';
 import StudentAttendancePage from './pages/StudentAttendancePage';
 import StudentFees from './pages/StudentFees';
+import AssignmentPage from './pages/AssignmentPage';
 import AttendancePage from './pages/AttendancePage';
+import StudentTimetable from './pages/StudentTimetable';
 
 // Teacher Pages
 import TeacherDashboard from './pages/TeacherDashboard';
+import TeacherAnalytics from './pages/TeacherAnalytics';
 import TeacherCourses from './pages/TeacherCourses';
 import TeacherCourseManage from './pages/TeacherCourseManage';
 import TeacherSubjectManage from './pages/TeacherSubjectManage';
@@ -50,9 +53,6 @@ import TeacherCreateTopic from './pages/TeacherCreateTopic';
 import TeacherUploadLesson from './pages/TeacherUploadLesson';
 import TeacherUploadNotes from './pages/TeacherUploadNotes';
 import TeacherScheduleLiveClass from './pages/TeacherScheduleLiveClass';
-import TeacherCreateTest from './pages/TeacherCreateTest';
-import TeacherAddQuestions from './pages/TeacherAddQuestions';
-import TeacherStudentResults from './pages/TeacherStudentResults';
 import TeacherReplyDoubts from './pages/TeacherReplyDoubts';
 import TeacherProfile from './pages/TeacherProfile';
 import TeacherSubjects from './pages/TeacherSubjects';
@@ -60,16 +60,24 @@ import TeacherSubjectDetail from './pages/TeacherSubjectDetail';
 import TeacherChapterDetail from './pages/TeacherChapterDetail';
 import TeacherStudents from './pages/TeacherStudents';
 import TeacherStudentFees from './pages/TeacherStudentFees';
-import TeacherAssignments from './pages/TeacherAssignments';
 import TeacherLiveClasses from './pages/TeacherLiveClasses';
+import TeacherAssignments from './pages/TeacherAssignments';
+import TeacherCreateAssignment from './pages/TeacherCreateAssignment';
+import TeacherEvaluate from './pages/TeacherEvaluate';
+import TeacherTimetable from './pages/TeacherTimetable';
+import TeacherExams from './pages/TeacherExams';
+import ExamDetails from './pages/ExamDetails';
+
+// Student Pages
+import StudentAcademics from './pages/StudentAcademics';
 
 // Admin Pages
 import AdminDashboard from './pages/AdminDashboard';
+import AdminAnalytics from './pages/AdminAnalytics';
 import AdminAttendanceDashboard from './pages/AdminAttendanceDashboard';
 import AdminManageStudents from './pages/AdminManageStudents';
 import AdminManageTeachers from './pages/AdminManageTeachers';
 import AdminManageCourses from './pages/AdminManageCourses';
-import AdminManageTests from './pages/AdminManageTests';
 import AdminManageLiveClasses from './pages/AdminManageLiveClasses';
 import AdminManageNotifications from './pages/AdminManageNotifications';
 import AdminManageReports from './pages/AdminManageReports';
@@ -79,6 +87,7 @@ import FeeManagement from './pages/FeeManagement';
 import ManageSubjects from './pages/ManageSubjects';
 import SuperAdminDashboard from './pages/SuperAdminDashboard';
 import ManageSchools from './pages/ManageSchools';
+import AdminTimetable from './pages/AdminTimetable';
 
 // Layout Component
 const AppLayout = ({ children }) => {
@@ -87,7 +96,7 @@ const AppLayout = ({ children }) => {
       <Navbar />
       <div className="flex">
         <Sidebar />
-        <main className="flex-1 bg-bg">
+        <main className="flex-1 bg-bg lg:ml-0">
           {children}
         </main>
       </div>
@@ -118,10 +127,16 @@ const RoleBasedRedirect = () => {
 function App() {
   return (
     <AuthProvider>
-      <Router>
+      <SidebarProvider>
+        <Router>
         <Routes>
           {/* Public Routes */}
           <Route path={ROUTES.LOGIN} element={<Login />} />
+          <Route path={ROUTES.SPLASH} element={
+            <ProtectedRoute>
+              <SplashScreen />
+            </ProtectedRoute>
+          } />
           <Route path={ROUTES.REGISTER} element={<Register />} />
           <Route path={ROUTES.FORGOT_PASSWORD} element={<ForgotPassword />} />
           <Route path={ROUTES.RESET_PASSWORD} element={<ResetPassword />} />
@@ -206,20 +221,6 @@ function App() {
               </AppLayout>
             </ProtectedRoute>
           } />
-          <Route path={ROUTES.STUDENT_TEST} element={
-            <ProtectedRoute>
-              <AppLayout>
-                <StudentTest />
-              </AppLayout>
-            </ProtectedRoute>
-          } />
-          <Route path={ROUTES.STUDENT_QUIZ_RESULT} element={
-            <ProtectedRoute>
-              <AppLayout>
-                <StudentQuizResult />
-              </AppLayout>
-            </ProtectedRoute>
-          } />
           <Route path={ROUTES.STUDENT_ANALYTICS} element={
             <ProtectedRoute>
               <AppLayout>
@@ -248,6 +249,20 @@ function App() {
               </AppLayout>
             </ProtectedRoute>
           } />
+          <Route path={ROUTES.STUDENT_ACADEMICS} element={
+            <ProtectedRoute>
+              <AppLayout>
+                <StudentAcademics />
+              </AppLayout>
+            </ProtectedRoute>
+          } />
+          <Route path={ROUTES.TEACHER_EDIT_STUDENT_PROFILE} element={
+            <RoleProtectedRoute allowedRoles={[ROLES.TEACHER, ROLES.ADMIN, ROLES.SUPER_ADMIN]}>
+              <AppLayout>
+                <StudentProfile />
+              </AppLayout>
+            </RoleProtectedRoute>
+          } />
           <Route path={ROUTES.STUDENT_FEES} element={
             <ProtectedRoute>
               <AppLayout>
@@ -255,10 +270,24 @@ function App() {
               </AppLayout>
             </ProtectedRoute>
           } />
+          <Route path={ROUTES.STUDENT_ASSIGNMENTS} element={
+            <RoleProtectedRoute allowedRoles={[ROLES.STUDENT]}>
+              <AppLayout>
+                <AssignmentPage />
+              </AppLayout>
+            </RoleProtectedRoute>
+          } />
           <Route path={ROUTES.STUDENT_ATTENDANCE} element={
             <RoleProtectedRoute allowedRoles={[ROLES.STUDENT]}>
               <AppLayout>
                 <StudentAttendancePage />
+              </AppLayout>
+            </RoleProtectedRoute>
+          } />
+          <Route path={ROUTES.STUDENT_TIMETABLE} element={
+            <RoleProtectedRoute allowedRoles={[ROLES.STUDENT]}>
+              <AppLayout>
+                <StudentTimetable />
               </AppLayout>
             </RoleProtectedRoute>
           } />
@@ -268,6 +297,13 @@ function App() {
             <RoleProtectedRoute allowedRoles={[ROLES.TEACHER]}>
               <AppLayout>
                 <TeacherDashboard />
+              </AppLayout>
+            </RoleProtectedRoute>
+          } />
+          <Route path={ROUTES.TEACHER_ANALYTICS} element={
+            <RoleProtectedRoute allowedRoles={[ROLES.TEACHER]}>
+              <AppLayout>
+                <TeacherAnalytics />
               </AppLayout>
             </RoleProtectedRoute>
           } />
@@ -341,27 +377,6 @@ function App() {
               </AppLayout>
             </RoleProtectedRoute>
           } />
-          <Route path={ROUTES.TEACHER_CREATE_TEST} element={
-            <RoleProtectedRoute allowedRoles={[ROLES.TEACHER]}>
-              <AppLayout>
-                <TeacherCreateTest />
-              </AppLayout>
-            </RoleProtectedRoute>
-          } />
-          <Route path={ROUTES.TEACHER_ADD_QUESTIONS} element={
-            <RoleProtectedRoute allowedRoles={[ROLES.TEACHER]}>
-              <AppLayout>
-                <TeacherAddQuestions />
-              </AppLayout>
-            </RoleProtectedRoute>
-          } />
-          <Route path={ROUTES.TEACHER_STUDENT_RESULTS} element={
-            <RoleProtectedRoute allowedRoles={[ROLES.TEACHER]}>
-              <AppLayout>
-                <TeacherStudentResults />
-              </AppLayout>
-            </RoleProtectedRoute>
-          } />
           <Route path={ROUTES.TEACHER_REPLY_DOUBTS} element={
             <RoleProtectedRoute allowedRoles={[ROLES.TEACHER]}>
               <AppLayout>
@@ -418,10 +433,31 @@ function App() {
               </AppLayout>
             </RoleProtectedRoute>
           } />
+          <Route path={ROUTES.TEACHER_TIMETABLE} element={
+            <RoleProtectedRoute allowedRoles={[ROLES.TEACHER]}>
+              <AppLayout>
+                <TeacherTimetable />
+              </AppLayout>
+            </RoleProtectedRoute>
+          } />
           <Route path={ROUTES.TEACHER_ASSIGNMENTS} element={
             <RoleProtectedRoute allowedRoles={[ROLES.TEACHER]}>
               <AppLayout>
                 <TeacherAssignments />
+              </AppLayout>
+            </RoleProtectedRoute>
+          } />
+          <Route path={ROUTES.TEACHER_CREATE_ASSIGNMENT} element={
+            <RoleProtectedRoute allowedRoles={[ROLES.TEACHER]}>
+              <AppLayout>
+                <TeacherCreateAssignment />
+              </AppLayout>
+            </RoleProtectedRoute>
+          } />
+          <Route path={ROUTES.TEACHER_EVALUATE_ASSIGNMENTS} element={
+            <RoleProtectedRoute allowedRoles={[ROLES.TEACHER]}>
+              <AppLayout>
+                <TeacherEvaluate />
               </AppLayout>
             </RoleProtectedRoute>
           } />
@@ -432,12 +468,33 @@ function App() {
               </AppLayout>
             </RoleProtectedRoute>
           } />
+          <Route path={ROUTES.TEACHER_EXAMS} element={
+            <RoleProtectedRoute allowedRoles={[ROLES.TEACHER]}>
+              <AppLayout>
+                <TeacherExams />
+              </AppLayout>
+            </RoleProtectedRoute>
+          } />
+          <Route path={ROUTES.TEACHER_EXAM_DETAILS} element={
+            <RoleProtectedRoute allowedRoles={[ROLES.TEACHER, ROLES.ADMIN]}>
+              <AppLayout>
+                <ExamDetails />
+              </AppLayout>
+            </RoleProtectedRoute>
+          } />
 
           {/* Admin Routes */}
           <Route path={ROUTES.ADMIN_DASHBOARD} element={
             <RoleProtectedRoute allowedRoles={[ROLES.ADMIN]}>
               <AppLayout>
                 <AdminDashboard />
+              </AppLayout>
+            </RoleProtectedRoute>
+          } />
+          <Route path={ROUTES.ADMIN_ANALYTICS} element={
+            <RoleProtectedRoute allowedRoles={[ROLES.ADMIN]}>
+              <AppLayout>
+                <AdminAnalytics />
               </AppLayout>
             </RoleProtectedRoute>
           } />
@@ -459,13 +516,6 @@ function App() {
             <RoleProtectedRoute allowedRoles={[ROLES.ADMIN]}>
               <AppLayout>
                 <AdminManageCourses />
-              </AppLayout>
-            </RoleProtectedRoute>
-          } />
-          <Route path={ROUTES.ADMIN_MANAGE_TESTS} element={
-            <RoleProtectedRoute allowedRoles={[ROLES.ADMIN]}>
-              <AppLayout>
-                <AdminManageTests />
               </AppLayout>
             </RoleProtectedRoute>
           } />
@@ -518,6 +568,13 @@ function App() {
               </AppLayout>
             </RoleProtectedRoute>
           } />
+          <Route path={ROUTES.ADMIN_TIMETABLE} element={
+            <RoleProtectedRoute allowedRoles={[ROLES.ADMIN, ROLES.SUPER_ADMIN]}>
+              <AppLayout>
+                <AdminTimetable />
+              </AppLayout>
+            </RoleProtectedRoute>
+          } />
           <Route path={ROUTES.ADMIN_MANAGE_CLASSES} element={
             <RoleProtectedRoute allowedRoles={[ROLES.ADMIN, ROLES.SUPER_ADMIN]}>
               <AppLayout>
@@ -540,7 +597,8 @@ function App() {
             </RoleProtectedRoute>
           } />
         </Routes>
-      </Router>
+        </Router>
+      </SidebarProvider>
     </AuthProvider>
   );
 }

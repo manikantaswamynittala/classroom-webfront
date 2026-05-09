@@ -1,11 +1,14 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import RoleProtectedRoute from '../components/RoleProtectedRoute';
-import { ROLES } from '../routes';
+import { ROLES, ROUTES } from '../routes';
 import { useGetTeacherStudentsQuery } from '../redux/teacherApi';
 import EmptyState from '../components/EmptyState';
 import Loader from '../components/Loader';
+import { FaEdit } from 'react-icons/fa';
 
 const TeacherStudents = () => {
+  const navigate = useNavigate();
   const { data: students, isLoading, error } = useGetTeacherStudentsQuery();
 
   if (isLoading) {
@@ -62,7 +65,7 @@ const TeacherStudents = () => {
                       Progress
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Assignments
+                      Actions
                     </th>
                   </tr>
                 </thead>
@@ -91,15 +94,17 @@ const TeacherStudents = () => {
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="text-sm text-gray-500">
-                          {/* Placeholder for progress - would need additional API */}
                           75%
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm text-gray-500">
-                          {/* Placeholder for assignments - would need additional API */}
-                          8/10 completed
-                        </div>
+                        <button
+                          onClick={() => navigate(ROUTES.TEACHER_EDIT_STUDENT_PROFILE.replace(':studentId', student._id))}
+                          className="text-blue-600 hover:text-blue-800 p-2 hover:bg-blue-50 rounded"
+                          title="Edit Profile"
+                        >
+                          <FaEdit className="w-4 h-4" />
+                        </button>
                       </td>
                     </tr>
                   ))}

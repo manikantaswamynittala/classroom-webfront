@@ -1,14 +1,17 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FaBell, FaBars, FaTimes, FaUser, FaSignOutAlt } from 'react-icons/fa';
 import { useAuth } from '../context/AuthContext';
+import { useSidebar } from '../context/SidebarContext';
 import { ROUTES } from '../routes';
 import { UPLOADS_BASE_URL } from '../redux/baseApi';
+import { useGetSchoolQuery } from '../redux/schoolApi';
 import ThemeSwitcher from './ThemeSwitcher';
 import logo from '../assets/logo.jpg';
 
 const Navbar = () => {
   const { user, logout, isAuthenticated } = useAuth();
+  const { toggleSidebar } = useSidebar();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
   const navigate = useNavigate();
@@ -35,6 +38,19 @@ const Navbar = () => {
     }
   };
 
+  const resolveLogoUrl = (logo) => {
+    if (!logo) return null;
+    if (/^https?:\/\//i.test(logo) || logo.startsWith('data:')) return logo;
+    return `${UPLOADS_BASE_URL}${logo.startsWith('/') ? logo : `/${logo}`}`;
+  };
+
+  const schoolRef = user?.school?._id || user?.school || user?.schoolId;
+  const { data: school } = useGetSchoolQuery(schoolRef, { skip: !schoolRef });
+  const schoolLogoUrl = useMemo(
+    () => resolveLogoUrl(school?.logo || user?.school?.logo),
+    [school?.logo, user?.school?.logo]
+  );
+
   if (!isAuthenticated) {
     return null;
   }
@@ -43,13 +59,28 @@ const Navbar = () => {
     <nav className="sticky top-0 z-50 border-b border-border bg-card/95 shadow-card backdrop-blur theme-transition">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between">
-          <div className="flex items-center">
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              className="theme-transition rounded-full border border-border bg-card p-2 text-text-muted hover:border-primary hover:bg-primary-soft hover:text-primary lg:hidden"
+            >
+              <FaBars className="h-5 w-5" />
+            </button>
+            
             <Link to={getDashboardRoute()} className="flex items-center gap-3">
               <div>
-                <img src={logo} alt="Classroom LMS" className="h-8 w-8" />
+                <img
+                  src={schoolLogoUrl || logo}
+                  alt={school?.name || 'Classroom LMS'}
+                  className="h-8 w-8 rounded-full object-cover"
+                  onError={(event) => {
+                    event.currentTarget.src = logo;
+                  }}
+                />
               </div>
               <div>
-                <span className="block text-base font-semibold text-text">Classroom LMS</span>
+                <span className="block text-base font-semibold text-text">{school?.name || 'Classroom LMS'}</span>
                 <span className="block text-xs text-text-muted">School operations and learning</span>
               </div>
             </Link>

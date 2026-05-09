@@ -9,6 +9,7 @@ import { adminApi } from '../redux/adminApi';
 import { superAdminApi } from '../redux/superAdminApi';
 import { schoolApi } from '../redux/schoolApi';
 import { attendanceApi } from '../redux/attendanceApi';
+import { externalExamsApi } from '../redux/externalExamsApi';
 import { store } from '../redux/store';
 
 // const AuthContext = createContext();
@@ -30,6 +31,9 @@ export const AuthProvider = ({ children }) => {
 
     if (token && userData) {
       const parsedUser = JSON.parse(userData);
+      if (parsedUser?.id && !parsedUser._id) {
+        parsedUser._id = parsedUser.id;
+      }
       setUser(parsedUser);
       setIsAuthenticated(true);
     }
@@ -40,9 +44,10 @@ export const AuthProvider = ({ children }) => {
     try {
       const result = await loginMutation({ email, password }).unwrap();
       const { token, user: userData } = result;
+      const normalizedUser = { ...userData, _id: userData._id || userData.id };
       localStorage.setItem('token', token);
-      localStorage.setItem('user', JSON.stringify(userData));
-      setUser(userData);
+      localStorage.setItem('user', JSON.stringify(normalizedUser));
+      setUser(normalizedUser);
       setIsAuthenticated(true);
       // Clear any existing caches to ensure fresh data
       store.dispatch(authApi.util.resetApiState());
@@ -55,6 +60,7 @@ export const AuthProvider = ({ children }) => {
       store.dispatch(superAdminApi.util.resetApiState());
       store.dispatch(schoolApi.util.resetApiState());
       store.dispatch(attendanceApi.util.resetApiState());
+      store.dispatch(externalExamsApi.util.resetApiState());
       return { success: true };
     } catch (error) {
       return { success: false, error: error.data?.message || 'Login failed' };
@@ -93,6 +99,7 @@ export const AuthProvider = ({ children }) => {
     store.dispatch(superAdminApi.util.resetApiState());
     store.dispatch(schoolApi.util.resetApiState());
     store.dispatch(attendanceApi.util.resetApiState());
+    store.dispatch(externalExamsApi.util.resetApiState());
   };
 
   const forgotPassword = async (email) => {

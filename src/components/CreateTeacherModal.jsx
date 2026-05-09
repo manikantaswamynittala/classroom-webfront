@@ -8,7 +8,7 @@ const CreateTeacherModal = ({ teacherData, onClose, onSuccess }) => {
     name: '',
     email: '',
     password: '',
-    subjects: '',
+    subjectsTeaching: '',
     phone: '',
     qualification: '',
     experience: ''
@@ -25,7 +25,9 @@ const CreateTeacherModal = ({ teacherData, onClose, onSuccess }) => {
         name: teacherData.name || '',
         email: teacherData.email || '',
         password: '',
-        subjects: teacherData.subjectsTeaching ? teacherData.subjectsTeaching.join(', ') : '',
+        subjectsTeaching: teacherData.subjectsTeaching
+  ? teacherData.subjectsTeaching.join(', ')
+  : '',
         phone: teacherData.phone || '',
         qualification: teacherData.qualification || '',
         experience: teacherData.experience || ''
@@ -47,14 +49,17 @@ const CreateTeacherModal = ({ teacherData, onClose, onSuccess }) => {
     try {
       const payload = {
         ...formData,
-        subjects: formData.subjects
+        subjectsTeaching: formData.subjectsTeaching
           .split(',')
           .map((subject) => subject.trim())
           .filter(Boolean)
       };
 
       if (isEditing) {
-        await updateTeacher({ id: teacherData._id, ...payload }).unwrap();
+        await updateTeacher({
+  id: teacherData._id,
+  data: payload
+}).unwrap();
       } else {
         await createTeacher(payload).unwrap();
       }
@@ -128,19 +133,19 @@ const CreateTeacherModal = ({ teacherData, onClose, onSuccess }) => {
           )}
 
           <div>
-            <label htmlFor="subjects" className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="subjectsTeaching" className="block text-sm font-medium text-gray-700 mb-2">
               Subjects *
             </label>
             <input
-              type="text"
-              id="subjects"
-              name="subjects"
-              value={formData.subjects}
-              onChange={handleChange}
-              required
-              className="w-full input-field"
-              placeholder="Enter subjects separated by commas"
-            />
+  type="text"
+  id="subjectsTeaching"
+  name="subjectsTeaching"
+  value={formData.subjectsTeaching}
+  onChange={handleChange}
+  required
+  className="w-full input-field"
+  placeholder="Enter subjects separated by commas"
+/>
           </div>
 
           <div>

@@ -4,7 +4,7 @@ import { baseQuery } from './baseApi';
 export const coursesApi = createApi({
   reducerPath: 'coursesApi',
   baseQuery,
-  tagTypes: ['Course', 'Test', 'Question', 'Doubt'],
+  tagTypes: ['Course', 'Doubt'],
   endpoints: (builder) => ({
     getCourses: builder.query({
       query: () => '/courses',
@@ -52,30 +52,6 @@ export const coursesApi = createApi({
       }),
       invalidatesTags: ['Course'],
     }),
-    getTests: builder.query({
-      query: (courseId) => `/courses/${courseId}/tests`,
-      providesTags: ['Test'],
-    }),
-    createTest: builder.mutation({
-      query: ({ courseId, ...testData }) => ({
-        url: `/courses/${courseId}/tests`,
-        method: 'POST',
-        body: testData,
-      }),
-      invalidatesTags: ['Test'],
-    }),
-    getQuestions: builder.query({
-      query: (testId) => `/tests/${testId}/questions`,
-      providesTags: ['Question'],
-    }),
-    createQuestion: builder.mutation({
-      query: ({ testId, ...questionData }) => ({
-        url: `/tests/${testId}/questions`,
-        method: 'POST',
-        body: questionData,
-      }),
-      invalidatesTags: ['Question', 'Test'],
-    }),
     getDoubts: builder.query({
       query: (courseId) => `/courses/${courseId}/doubts`,
       providesTags: ['Doubt'],
@@ -108,10 +84,6 @@ export const {
   useGetTeacherCoursesQuery,
   useGetMyCoursesQuery,
   useEnrollInCourseMutation,
-  useGetTestsQuery,
-  useCreateTestMutation,
-  useGetQuestionsQuery,
-  useCreateQuestionMutation,
   useGetDoubtsQuery,
   useCreateDoubtMutation,
   useReplyToDoubtMutation,

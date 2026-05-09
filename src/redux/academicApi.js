@@ -14,8 +14,6 @@ export const academicApi = createApi({
     'Topic',
     'Lesson',
     'LiveClass',
-    'Test',
-    'Question',
     'Doubt',
   ],
   endpoints: (builder) => ({

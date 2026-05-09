@@ -22,6 +22,7 @@ const ManageSubjects = () => {
   // 🔹 Fetch all teachers
   const { data: teachers, isLoading: teachersLoading } = useGetTeachersQuery();
   
+  
   // 🔹 Fetch subjects for selected class (only run if classId is provided)
   const { 
     data: subjects, 

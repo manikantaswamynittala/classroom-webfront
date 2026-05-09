@@ -12,6 +12,10 @@ import { schoolApi } from './schoolApi';
 import { subjectsApi } from './subjectsApi';
 import { attendanceApi } from './attendanceApi';
 import { feeApi } from './feeApi';
+import { assignmentApi } from './assignmentApi';
+import { timetableApi } from './timetableApi';
+import { analyticsApi } from './analyticsApi';
+import { externalExamsApi } from './externalExamsApi';
 
 export const store = configureStore({
   reducer: {
@@ -28,6 +32,10 @@ export const store = configureStore({
     [subjectsApi.reducerPath]: subjectsApi.reducer,
     [attendanceApi.reducerPath]: attendanceApi.reducer,
     [feeApi.reducerPath]: feeApi.reducer,
+    [assignmentApi.reducerPath]: assignmentApi.reducer,
+    [timetableApi.reducerPath]: timetableApi.reducer,
+    [analyticsApi.reducerPath]: analyticsApi.reducer,
+    [externalExamsApi.reducerPath]: externalExamsApi.reducer,
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware().concat(
@@ -44,5 +52,9 @@ export const store = configureStore({
       subjectsApi.middleware,
       attendanceApi.middleware,
       feeApi.middleware,
+      assignmentApi.middleware,
+      timetableApi.middleware,
+      analyticsApi.middleware,
+      externalExamsApi.middleware,
     ),
 });

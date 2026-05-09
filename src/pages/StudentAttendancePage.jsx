@@ -16,6 +16,7 @@ const StudentAttendancePage = () => {
   const [selectedDate, setSelectedDate] = useState(format(new Date(), 'yyyy-MM-dd'));
   const [selfStatus, setSelfStatus] = useState('present');
   const [toast, setToast] = useState(null);
+  const studentId = user?.id || user?._id;
 
   // API queries
   const { 
@@ -24,7 +25,7 @@ const StudentAttendancePage = () => {
   } = useGetStudentAttendanceQuery({
     month: new Date(selectedDate).getMonth() + 1,
     year: new Date(selectedDate).getFullYear(),
-    studentId: user?._id
+    studentId,
   });
 
   const [markIndividualAttendance, { isLoading: submitting }] = useMarkIndividualAttendanceMutation();

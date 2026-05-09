@@ -1,27 +1,39 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useGetProfileQuery, useUpdateProfileMutation } from '../redux/profileApi';
+import { useGetProfileQuery, useGetProfileByIdQuery, useUpdateProfileMutation, useUpdateProfileByIdMutation } from '../redux/profileApi';
 import { UPLOADS_BASE_URL } from '../redux/baseApi';
 import { toast } from 'react-toastify';
 import Loader from '../components/Loader';
 import RoleProtectedRoute from '../components/RoleProtectedRoute';
 import { ROLES } from '../routes';
 import { useAuth } from '../context/AuthContext';
-import { FaCamera, FaSave } from 'react-icons/fa';
+import { FaCamera, FaSave, FaEdit, FaArrowLeft } from 'react-icons/fa';
 import { validateStudentProfile } from '../utils/validations';
+import { useParams, useNavigate } from 'react-router-dom';
 
 const StudentProfile = () => {
   const { user, setUser } = useAuth();
-  const { data: profile, isLoading, error } = useGetProfileQuery();
-  const [updateProfile, { isLoading: updating }] = useUpdateProfileMutation();
+  const { studentId } = useParams();
+  const navigate = useNavigate();
+  
+  const isEditable = !!studentId;
+  const isViewOnly = !studentId;
 
-  // Form state management
+  const { data: currentProfile, isLoading: currentLoading, error: currentError } = useGetProfileQuery(undefined, { skip: isEditable });
+  const { data: studentProfile, isLoading: studentLoading, error: studentError } = useGetProfileByIdQuery(studentId, { skip: !isEditable });
+  const [updateProfile, { isLoading: updatingCurrent }] = useUpdateProfileMutation();
+  const [updateProfileById, { isLoading: updatingStudent }] = useUpdateProfileByIdMutation();
+
+  const profile = isEditable ? studentProfile : currentProfile;
+  const isLoading = isEditable ? studentLoading : currentLoading;
+  const error = isEditable ? studentError : currentError;
+  const updating = isEditable ? updatingStudent : updatingCurrent;
+
   const [formData, setFormData] = useState({});
   const [errors, setErrors] = useState({});
   const [profileImage, setProfileImage] = useState(null);
   const [profileImagePreview, setProfileImagePreview] = useState(null);
   const fileInputRef = useRef(null);
 
-  // Initialize form data when profile loads
   useEffect(() => {
     if (profile) {
       const initialData = {
@@ -36,18 +48,19 @@ const StudentProfile = () => {
   }, [profile]);
 
   const handleInputChange = (e) => {
+    if (!isEditable) return;
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
-    // Clear error when user starts typing
     if (errors[name]) {
       setErrors(prev => ({ ...prev, [name]: null }));
     }
   };
 
   const handleFileChange = (e) => {
+    if (!isEditable) return;
     const file = e.target.files[0];
     if (file) {
-      if (file.size > 5 * 1024 * 1024) { // 5MB limit
+      if (file.size > 5 * 1024 * 1024) {
         toast.error('File size must be less than 5MB');
         return;
       }
@@ -64,6 +77,7 @@ const StudentProfile = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!isEditable) return;
 
     if (!validateForm()) {
       toast.error('Please fix the errors in the form');
@@ -73,7 +87,6 @@ const StudentProfile = () => {
     try {
       const submitData = new FormData();
 
-      // Add basic form data - only updatable fields
       const updatableFields = studentFields.filter(field => !field.readonly).map(field => field.name);
       Object.keys(formData).forEach(key => {
         if (updatableFields.includes(key) && formData[key] !== null && formData[key] !== undefined) {
@@ -87,42 +100,37 @@ const StudentProfile = () => {
         }
       });
 
-      // Add files
       if (profileImage) {
         submitData.append('profileImage', profileImage);
       }
 
-      // Debug: Log FormData contents
-      console.log('Submitting FormData:');
-      for (let [key, value] of submitData.entries()) {
-        console.log(`  ${key}: ${value instanceof File ? `File(${value.name}, ${value.size} bytes)` : value}`);
-      }
-
-      const result = await updateProfile(submitData).unwrap();
-
-      // Update user context with new profile data
-      if (result.user) {
-        const updatedUser = { ...user, ...result.user };
-        setUser(updatedUser);
-        localStorage.setItem('user', JSON.stringify(updatedUser));
-        // Update profile image preview
-        if (result.user.profileImage) {
-          setProfileImagePreview(`${UPLOADS_BASE_URL}${result.user.profileImage}`);
+      let result;
+      if (isEditable) {
+        result = await updateProfileById({ userId: studentId, formData: submitData }).unwrap();
+      } else {
+        result = await updateProfile(submitData).unwrap();
+        if (result.user) {
+          const updatedUser = { ...user, ...result.user };
+          setUser(updatedUser);
+          localStorage.setItem('user', JSON.stringify(updatedUser));
+          if (result.user.profileImage) {
+            setProfileImagePreview(`${UPLOADS_BASE_URL}${result.user.profileImage}`);
+          }
         }
       }
 
       toast.success('Profile updated successfully!');
-      // Reset file input after successful upload
       setProfileImage(null);
+      if (isEditable) {
+        navigate(-1);
+      }
     } catch (error) {
-      console.error('Profile update error - Status:', error?.status);
-      console.error('Profile update error - Data:', error?.data);
+      console.error('Profile update error:', error);
       toast.error(error?.data?.message || 'Failed to update profile');
     }
   };
 
   const handleCancel = () => {
-    // Reset form to initial state
     if (profile) {
       const initialData = {
         ...profile,
@@ -135,11 +143,27 @@ const StudentProfile = () => {
       setProfileImagePreview(profile?.profileImage ? `${UPLOADS_BASE_URL}${profile.profileImage}` : null);
       setErrors({});
     }
+    if (isEditable) {
+      navigate(-1);
+    }
   };
 
   const renderField = (field) => {
     const value = formData[field.name] || '';
     const error = errors[field.name];
+
+    if (isViewOnly) {
+      return (
+        <div key={field.name} className="space-y-2">
+          <label className="block text-sm font-medium text-gray-700">
+            {field.label}
+          </label>
+          <div className="w-full px-3 py-2 border border-gray-200 rounded-md bg-gray-50 text-gray-700">
+            {value || '-'}
+          </div>
+        </div>
+      );
+    }
 
     switch (field.type) {
       case 'textarea':
@@ -210,26 +234,32 @@ const StudentProfile = () => {
                     alt="Profile Preview"
                     className="w-20 h-20 rounded-full object-cover border-2 border-gray-300"
                   />
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="absolute bottom-0 right-0 bg-blue-600 text-white p-1.5 rounded-full hover:bg-blue-700"
-                  >
-                    <FaCamera className="w-3 h-3" />
-                  </button>
+                  {isEditable && (
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="absolute bottom-0 right-0 bg-blue-600 text-white p-1.5 rounded-full hover:bg-blue-700"
+                    >
+                      <FaCamera className="w-3 h-3" />
+                    </button>
+                  )}
                 </div>
                 <div>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept={field.accept}
-                    onChange={handleFileChange}
-                    className="hidden"
-                  />
-                  <p className="text-sm text-gray-600">
-                    Click the camera icon to change profile photo
-                  </p>
-                  <p className="text-xs text-gray-500">Max size: 5MB</p>
+                  {isEditable && (
+                    <>
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept={field.accept}
+                        onChange={handleFileChange}
+                        className="hidden"
+                      />
+                      <p className="text-sm text-gray-600">
+                        Click the camera icon to change profile photo
+                      </p>
+                      <p className="text-xs text-gray-500">Max size: 5MB</p>
+                    </>
+                  )}
                 </div>
               </div>
             </div>
@@ -252,10 +282,10 @@ const StudentProfile = () => {
               placeholder={field.placeholder}
               maxLength={field.maxLength}
               min={field.min}
-              readOnly={field.readonly}
+              readOnly={field.readonly || isViewOnly}
               className={`w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
                 error ? 'border-red-500' : 'border-gray-300'
-              } ${field.readonly ? 'bg-gray-100 cursor-not-allowed' : ''}`}
+              } ${field.readonly || isViewOnly ? 'bg-gray-100 cursor-not-allowed' : ''}`}
             />
             {field.maxLength && (
               <p className="text-xs text-gray-500">
@@ -284,7 +314,6 @@ const StudentProfile = () => {
   }
 
   const studentFields = [
-    // Personal Information
     { name: 'name', label: 'Full Name', type: 'text', required: true, maxLength: 50 },
     { name: 'email', label: 'Email', type: 'email', readonly: true },
     { name: 'phone', label: 'Phone Number', type: 'text', required: true, maxLength: 10 },
@@ -297,21 +326,18 @@ const StudentProfile = () => {
     { name: 'dateOfBirth', label: 'Date of Birth', type: 'date' },
     { name: 'bio', label: 'Bio / About', type: 'textarea', maxLength: 500, rows: 3 },
 
-    // Contact Information
     { name: 'address', label: 'Address', type: 'textarea', maxLength: 200, rows: 2 },
     { name: 'city', label: 'City', type: 'text', maxLength: 50 },
     { name: 'state', label: 'State', type: 'text', maxLength: 50 },
     { name: 'country', label: 'Country', type: 'text', maxLength: 50 },
     { name: 'pincode', label: 'Pincode', type: 'text', maxLength: 10 },
 
-    // Academic Information
     { name: 'parentName', label: 'Parent Name', type: 'text', maxLength: 50 },
     { name: 'parentPhone', label: 'Parent Phone Number', type: 'text', maxLength: 10 },
     { name: 'schoolCollege', label: 'School / College Name', type: 'text', maxLength: 100 },
     { name: 'classStandard', label: 'Class / Standard', type: 'text', maxLength: 20 },
     { name: 'stream', label: 'Stream', type: 'text', maxLength: 50 },
 
-    // Account Information (readonly)
     { name: 'enrolledCoursesCount', label: 'Enrolled Courses', type: 'text', readonly: true },
     { name: 'progressPercentage', label: 'Progress Percentage', type: 'text', readonly: true },
     { name: 'joinedDate', label: 'Joined Date', type: 'text', readonly: true },
@@ -319,17 +345,31 @@ const StudentProfile = () => {
   ];
 
   return (
-    <RoleProtectedRoute allowedRoles={[ROLES.STUDENT]}>
+    <RoleProtectedRoute allowedRoles={isEditable ? [ROLES.TEACHER, ROLES.ADMIN, ROLES.SUPER_ADMIN] : [ROLES.STUDENT]}>
       <div className="min-h-screen bg-gray-50 py-8">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="bg-white shadow-lg rounded-lg overflow-hidden">
-            {/* Header */}
-            <div className="bg-blue-600 text-white px-6 py-4">
-              <h1 className="text-2xl font-bold">Student Profile</h1>
-              <p className="text-blue-100">Manage your personal and academic information</p>
+            <div className="bg-blue-600 text-white px-6 py-4 flex items-center justify-between">
+              <div className="flex items-center space-x-3">
+                {isEditable && (
+                  <button
+                    onClick={() => navigate(-1)}
+                    className="p-2 hover:bg-blue-700 rounded-full"
+                  >
+                    <FaArrowLeft />
+                  </button>
+                )}
+                <div>
+                  <h1 className="text-2xl font-bold">
+                    {isEditable ? 'Edit Student Profile' : 'Student Profile'}
+                  </h1>
+                  <p className="text-blue-100">
+                    {isEditable ? 'Edit student information' : 'View your personal and academic information'}
+                  </p>
+                </div>
+              </div>
             </div>
 
-            {/* Profile Image */}
             <div className="px-6 py-6 border-b border-gray-200">
               <div className="flex items-center space-x-6">
                 <div className="relative">
@@ -347,10 +387,8 @@ const StudentProfile = () => {
               </div>
             </div>
 
-            {/* Form */}
             <form onSubmit={handleSubmit} className="px-6 py-6">
-              {/* Validation Error Summary */}
-              {Object.keys(errors).length > 0 && (
+              {isEditable && Object.keys(errors).length > 0 && (
                 <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
                   <h4 className="font-semibold text-red-800 mb-2">Please fix the following errors:</h4>
                   <ul className="list-disc list-inside space-y-1">
@@ -364,7 +402,6 @@ const StudentProfile = () => {
               )}
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                {/* Personal Information */}
                 <div className="space-y-6">
                   <h3 className="text-lg font-semibold text-gray-900 border-b border-gray-200 pb-2">
                     Personal Information
@@ -372,7 +409,6 @@ const StudentProfile = () => {
                   {studentFields.slice(0, 7).map(renderField)}
                 </div>
 
-                {/* Contact Information */}
                 <div className="space-y-6">
                   <h3 className="text-lg font-semibold text-gray-900 border-b border-gray-200 pb-2">
                     Contact Information
@@ -380,7 +416,6 @@ const StudentProfile = () => {
                   {studentFields.slice(7, 12).map(renderField)}
                 </div>
 
-                {/* Academic Information */}
                 <div className="space-y-6">
                   <h3 className="text-lg font-semibold text-gray-900 border-b border-gray-200 pb-2">
                     Academic Information
@@ -388,7 +423,6 @@ const StudentProfile = () => {
                   {studentFields.slice(12, 17).map(renderField)}
                 </div>
 
-                {/* Account Information */}
                 <div className="space-y-6">
                   <h3 className="text-lg font-semibold text-gray-900 border-b border-gray-200 pb-2">
                     Account Information
@@ -397,35 +431,36 @@ const StudentProfile = () => {
                 </div>
               </div>
 
-              {/* Form Actions */}
-              <div className="mt-8 pt-6 border-t border-gray-200">
-                <div className="flex justify-end space-x-4">
-                  <button
-                    type="button"
-                    onClick={handleCancel}
-                    className="px-6 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:border-gray-500"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={updating}
-                    className="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
-                  >
-                    {updating ? (
-                      <>
-                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                        <span>Saving...</span>
-                      </>
-                    ) : (
-                      <>
-                        <FaSave />
-                        <span>Save Changes</span>
-                      </>
-                    )}
-                  </button>
+              {isEditable && (
+                <div className="mt-8 pt-6 border-t border-gray-200">
+                  <div className="flex justify-end space-x-4">
+                    <button
+                      type="button"
+                      onClick={handleCancel}
+                      className="px-6 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:border-gray-500"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={updating}
+                      className="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
+                    >
+                      {updating ? (
+                        <>
+                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                          <span>Saving...</span>
+                        </>
+                      ) : (
+                        <>
+                          <FaSave />
+                          <span>Save Changes</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
-              </div>
+              )}
             </form>
           </div>
         </div>

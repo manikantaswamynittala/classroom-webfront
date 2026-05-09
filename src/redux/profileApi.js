@@ -13,9 +13,24 @@ export const profileApi = createApi({
         return userId ? [{ type: 'User', id: userId }] : [{ type: 'User', id: 'current' }];
       },
     }),
+    getProfileById: builder.query({
+      query: (userId) => `/auth/profile/${userId}`,
+      providesTags: (result) => {
+        const id = result?._id;
+        return id ? [{ type: 'User', id }] : [{ type: 'User', id: 'other' }];
+      },
+    }),
     updateProfile: builder.mutation({
       query: (formData) => ({
         url: '/auth/profile',
+        method: 'PUT',
+        body: formData,
+      }),
+      invalidatesTags: ['User'],
+    }),
+    updateProfileById: builder.mutation({
+      query: ({ userId, formData }) => ({
+        url: `/auth/profile/${userId}`,
         method: 'PUT',
         body: formData,
       }),
@@ -26,5 +41,7 @@ export const profileApi = createApi({
 
 export const {
   useGetProfileQuery,
+  useGetProfileByIdQuery,
   useUpdateProfileMutation,
+  useUpdateProfileByIdMutation,
 } = profileApi;

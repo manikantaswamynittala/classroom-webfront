@@ -5,6 +5,7 @@ import Modal from './Modal';
 import Loader from './Loader';
 
 const CreateStudentModal = ({ studentData, onClose, onSuccess }) => {
+  const [errors, setErrors] = useState({});
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -28,6 +29,7 @@ const CreateStudentModal = ({ studentData, onClose, onSuccess }) => {
         name: studentData.name || '',
         email: studentData.email || '',
         password: '',
+        phone: studentData.phone || '',   // ✅ ADD THIS
         rollNumber: studentData.rollNumber || '',
         parentName: studentData.parentName || '',
         parentPhone: studentData.parentPhone || '',
@@ -36,17 +38,84 @@ const CreateStudentModal = ({ studentData, onClose, onSuccess }) => {
     }
   }, [studentData]);
 
+  const validate = () => {
+  const nextErrors = {};
+
+  // Name
+ if (!formData.name.trim()) {
+  nextErrors.name = "Name is required";
+} else if (!/^[A-Za-z\s]{2,50}$/.test(formData.name)) {
+  nextErrors.name = "Name should contain only letters (min 2 chars)";
+}
+
+  // Email
+  if (!formData.email.trim()) {
+    nextErrors.email = "Email is required";
+  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+    nextErrors.email = "Invalid email format";
+  }
+
+ // Student Phone (OPTIONAL)
+if (formData.phone && !/^\d{10}$/.test(formData.phone)) {
+  nextErrors.phone = "Phone must be 10 digits";
+}
+
+
+  // Password (only when creating)
+  if (!isEditing) {
+    if (!formData.password) {
+      nextErrors.password = "Password is required";
+    } else if (
+      !/^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[@$!%*?&]).{8,}$/.test(formData.password)
+    ) {
+      nextErrors.password =
+        "Password must be 8+ chars, include uppercase, lowercase, number & special char";
+    }
+  }
+
+
+
+  // Parent Phone (required but must be valid if entered)
+
+if (!formData.parentPhone.trim()) {
+  nextErrors.parentPhone = "Parent phone is required";
+} else if (!/^\d{10}$/.test(formData.parentPhone)) {
+  nextErrors.parentPhone = "Parent phone must be 10 digits";
+}
+
+if (
+  formData.phone &&
+  formData.parentPhone &&
+  formData.phone === formData.parentPhone
+) {
+  nextErrors.parentPhone = "Parent phone cannot be same as student phone";
+}
+
+
+  setErrors(nextErrors);
+  return Object.keys(nextErrors).length === 0;
+};
+
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => ({
       ...prev,
       [name]: value
     }));
+
+     // Clear error for that field
+  setErrors(prev => ({
+    ...prev,
+    [name]: ''
+  }));
+
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+      if (!validate()) return;
+      
     try {
       const dataToSubmit = {
         ...formData,
@@ -91,14 +160,16 @@ const CreateStudentModal = ({ studentData, onClose, onSuccess }) => {
               className="w-full input-field"
               placeholder="Enter student's full name"
             />
+            {errors.name && <p className="text-red-500 text-sm">{errors.name}</p>}
           </div>
 
           <div>
             <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
               Email *
             </label>
-            <input
-              type="email"
+           <input
+  type="email"
+  pattern="[^\s@]+@[^\s@]+\.[^\s@]+"
               id="email"
               name="email"
               value={formData.email}
@@ -107,22 +178,25 @@ const CreateStudentModal = ({ studentData, onClose, onSuccess }) => {
               className="w-full input-field"
               placeholder="Enter email address"
             />
+            {errors.email && <p className="text-red-500 text-sm">{errors.email}</p>}
           </div>
 
           <div>
             <label htmlFor="phone" className="block text-sm font-medium text-gray-700 mb-2">
-              Phone *
+              Phone * 
             </label>
             <input
-              type="tel"
-              id="phone"
-              name="phone"
-              value={formData.phone}
-              onChange={handleChange}
-              required
-              className="w-full input-field"
-              placeholder="Enter phone number"
-            />
+  type="tel"
+  name="phone"
+  value={formData.phone}
+  onChange={(e) => {
+    const value = e.target.value.replace(/\D/g, "");
+    setFormData(prev => ({ ...prev, phone: value }));
+  }}
+  maxLength={10}
+  className="w-full input-field"
+/>
+{errors.phone && <p className="text-red-500 text-sm">{errors.phone}</p>}
           </div>
 
           {!isEditing && (
@@ -140,6 +214,7 @@ const CreateStudentModal = ({ studentData, onClose, onSuccess }) => {
                 className="w-full input-field"
                 placeholder="Enter password"
               />
+              {errors.password && <p className="text-red-500 text-sm">{errors.password}</p>}
             </div>
           )}
 
@@ -157,16 +232,18 @@ const CreateStudentModal = ({ studentData, onClose, onSuccess }) => {
               className="w-full input-field"
               placeholder="Enter roll number"
             />
+            
           </div>
 
           <div>
             <label htmlFor="parentName" className="block text-sm font-medium text-gray-700 mb-2">
-              Parent Name
+              Parent Name *
             </label>
             <input
               type="text"
               id="parentName"
               name="parentName"
+              required
               value={formData.parentName}
               onChange={handleChange}
               className="w-full input-field"
@@ -176,22 +253,26 @@ const CreateStudentModal = ({ studentData, onClose, onSuccess }) => {
 
           <div>
             <label htmlFor="parentPhone" className="block text-sm font-medium text-gray-700 mb-2">
-              Parent Phone
+              Parent Phone *
             </label>
-            <input
-              type="tel"
-              id="parentPhone"
-              name="parentPhone"
-              value={formData.parentPhone}
-              onChange={handleChange}
-              className="w-full input-field"
-              placeholder="Enter parent's phone number"
-            />
+           <input
+  type="tel"
+  name="parentPhone"
+  required
+  value={formData.parentPhone}
+  onChange={(e) => {
+    const value = e.target.value.replace(/\D/g, "");
+    setFormData(prev => ({ ...prev, parentPhone: value }));
+  }}
+  maxLength={10}
+  className="w-full input-field"
+/>
+{errors.parentPhone && <p className="text-red-500 text-sm">{errors.parentPhone}</p>}
           </div>
 
           <div className="md:col-span-2">
             <label htmlFor="class" className="block text-sm font-medium text-gray-700 mb-2">
-              Class
+              Class *
             </label>
             {classesLoading ? (
               <Loader />
@@ -200,10 +281,11 @@ const CreateStudentModal = ({ studentData, onClose, onSuccess }) => {
                 id="class"
                 name="class"
                 value={formData.class}
+                required
                 onChange={handleChange}
                 className="w-full input-field"
               >
-                <option value="">Select a class (optional)</option>
+                <option value="">Select a class</option>
                 {classes?.map((classItem) => (
                   <option key={classItem._id} value={classItem._id}>
                     {classItem.name} {classItem.section}

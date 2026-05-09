@@ -4,7 +4,11 @@ import { useGetTeacherSubjectsQuery } from '../redux/teacherApi';
 import RoleProtectedRoute from '../components/RoleProtectedRoute';
 import { ROLES } from '../routes';
 import Toast from '../components/Toast';
-
+import Modal from '../components/Modal';
+import LiveClassFormModal from '../components/LiveClassFormModal';
+import LiveClassDetailsModal from '../components/LiveClassDetailsModal';
+import AttendanceModal from '../components/AttendanceModal';
+import {useUpdateLiveClassStatusMutation, useDeleteLiveClassMutation,useUpdateLiveClassMutation} from '../redux/academicApi';
 const TeacherScheduleLiveClass = () => {
   const [formData, setFormData] = useState({
     title: '',
@@ -17,10 +21,19 @@ const TeacherScheduleLiveClass = () => {
     platform: 'zoom'
   });
   const [toast, setToast] = useState(null);
+  const [isEditMode, setIsEditMode] = useState(false);
 
   const { data: teacherSubjects, isLoading: teacherSubjectsLoading } = useGetTeacherSubjectsQuery();
   const { data: liveClasses, refetch } = useGetTeacherLiveClassesQuery();
   const [createLiveClass, { isLoading }] = useCreateLiveClassMutation();
+  const [showEditModal, setShowEditModal] = useState(false);
+const [showDetailsModal, setShowDetailsModal] = useState(false);
+const [showAttendanceModal, setShowAttendanceModal] = useState(false);
+const [selectedLiveClass, setSelectedLiveClass] = useState(null);
+const [updateLiveClass, { isLoading: isUpdating }] = useUpdateLiveClassMutation();
+
+const [updateStatus] = useUpdateLiveClassStatusMutation();
+const [deleteLiveClass] = useDeleteLiveClassMutation();
 
   const teacherClasses = teacherSubjects
     ? teacherSubjects.reduce((classes, subject) => {
@@ -37,6 +50,17 @@ const TeacherScheduleLiveClass = () => {
     (subject) => subject.class?._id === formData.classId
   ) || [];
 
+
+const formatForInput = (dateString) => {
+  if (!dateString) return '';
+
+  const date = new Date(dateString);
+
+  const pad = (n) => n.toString().padStart(2, '0');
+
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+};
+
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => ({
@@ -46,39 +70,112 @@ const TeacherScheduleLiveClass = () => {
     }));
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    try {
-      // Convert date-time string to Date object
-      const scheduledAt = new Date(formData.scheduledAt);
+const handleStatusChange = async (id, status) => {
+  try {
+    await updateLiveClass({ id, status }).unwrap(); // ✅ FIXED
 
-      await createLiveClass({
-        ...formData,
-        scheduledAt: scheduledAt.toISOString()
+    setToast({ type: 'success', message: 'Status updated' });
+    refetch();
+  } catch (err) {
+    console.error("STATUS ERROR:", err); // 👈 ADD THIS
+    setToast({
+      type: 'error',
+      message: err?.data?.message || 'Failed to update status'
+    });
+  }
+};
+
+const handleDelete = async (id) => {
+  if (!window.confirm('Delete this class?')) return;
+
+  try {
+    await deleteLiveClass(id).unwrap();
+    setToast({ type: 'success', message: 'Deleted successfully' });
+    refetch();
+  } catch (err) {
+    console.error("DELETE ERROR:", err); // 👈 ADD THIS
+    setToast({ type: 'error', message: err?.data?.message || 'Delete failed' });
+  }
+};
+
+const getAutoStatus = (scheduledAt, duration) => {
+  const now = new Date();
+  const start = new Date(scheduledAt);
+  const end = new Date(start.getTime() + duration * 60000);
+
+  if (now < start) return 'scheduled';
+  if (now >= start && now <= end) return 'ongoing';
+  return 'completed';
+};
+
+const getStatusBadge = (status) => {
+  const map = {
+    scheduled: 'bg-blue-100 text-blue-800',
+    ongoing: 'bg-green-100 text-green-800',
+    completed: 'bg-gray-100 text-gray-800',
+    cancelled: 'bg-red-100 text-red-800',
+  };
+
+  return (
+    <span className={`px-2 py-1 text-xs rounded ${map[status]}`}>
+      {status}
+    </span>
+  );
+};
+
+
+
+
+ const handleSubmit = async (e) => {
+  e.preventDefault();
+
+  try {
+   const scheduledAt = new Date(formData.scheduledAt).toISOString();
+
+    const payload = {
+      ...formData,
+      scheduledAt,
+    };
+
+    if (isEditMode) {
+      await updateLiveClass({
+        id: selectedLiveClass._id,
+        ...payload,
       }).unwrap();
 
-      setToast({ type: 'success', message: 'Live class scheduled successfully!' });
-      
-      // Force refetch to update the live classes list
-      setTimeout(() => {
-        refetch();
-      }, 500);
+      setToast({ type: 'success', message: 'Live class updated successfully!' });
+    } else {
+      await createLiveClass(payload).unwrap();
 
-      setFormData({
-        title: '',
-        description: '',
-        classId: '',
-        subjectId: '',
-        scheduledAt: '',
-        duration: '',
-        meetingUrl: '',
-        platform: 'zoom'
-      });
-    } catch (error) {
-      console.error('Error creating live class:', error);
-      setToast({ type: 'error', message: error.data?.message || 'Failed to schedule live class' });
+      setToast({ type: 'success', message: 'Live class scheduled successfully!' });
     }
-  };
+
+    refetch();
+
+    // reset form
+    setFormData({
+      title: '',
+      description: '',
+      classId: '',
+      subjectId: '',
+      scheduledAt: '',
+      duration: '',
+      meetingUrl: '',
+      platform: 'zoom'
+    });
+
+    setIsEditMode(false);
+    setSelectedLiveClass(null);
+
+  } catch (error) {
+    console.error("UPDATE ERROR:", error); // 👈 VERY IMPORTANT for debugging
+
+    setToast({
+      type: 'error',
+      message: error?.data?.message || 'Operation failed'
+    });
+  }
+};
 
   if (teacherSubjectsLoading) {
     return (
@@ -241,51 +338,164 @@ const TeacherScheduleLiveClass = () => {
                 />
               </div>
 
-              <button
-                type="submit"
-                disabled={isLoading}
-                className="w-full px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
-              >
-                {isLoading ? 'Scheduling...' : 'Schedule Class'}
-              </button>
+            <button
+  type="submit"
+  disabled={isLoading || isUpdating}
+  className="w-full px-4 py-2 bg-blue-600 text-white rounded-md"
+>
+  {(isLoading || isUpdating)
+    ? (isEditMode ? 'Updating...' : 'Scheduling...')
+    : (isEditMode ? 'Update Class' : 'Schedule Class')}
+</button>
             </form>
           </div>
 
           {/* Upcoming Classes */}
-          <div className="bg-white rounded-lg shadow-md p-6">
-            <h2 className="text-xl font-semibold text-gray-900 mb-4">Upcoming Live Classes</h2>
+          {/* Teacher Live Classes Table */}
+<div className="bg-white rounded-lg shadow-md p-6 mt-6 col-span-2">
+  <h2 className="text-xl font-semibold text-gray-900 mb-4">
+    My Live Classes
+  </h2>
 
-            <div className="space-y-4">
-              {liveClasses && liveClasses.length > 0 ? (
-                liveClasses
-                  .filter(liveClass => new Date(liveClass.scheduledAt) > new Date())
-                  .sort((a, b) => new Date(a.scheduledAt) - new Date(b.scheduledAt))
-                  .map(liveClass => (
-                    <div key={liveClass._id} className="border border-gray-200 rounded-lg p-4">
-                      <h3 className="font-medium text-gray-900">{liveClass.title}</h3>
-                      <p className="text-sm text-gray-600 mt-1">{liveClass.description}</p>
-                      <div className="mt-2 text-sm text-gray-500">
-                        <p>Class: {liveClass.classId ? `${liveClass.classId.name} - ${liveClass.classId.section}` : 'N/A'}</p>
-                        <p>Subject: {liveClass.subjectId?.name || 'N/A'}</p>
-                        <p>Scheduled: {new Date(liveClass.scheduledAt).toLocaleString()}</p>
-                        <p>Duration: {liveClass.duration} minutes</p>
-                        <p>Platform: {liveClass.platform}</p>
-                      </div>
-                      <a
-                        href={liveClass.meetingUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-block mt-2 px-3 py-1 bg-green-600 text-white text-sm rounded-md hover:bg-green-700"
-                      >
-                        Join Meeting
-                      </a>
-                    </div>
-                  ))
-              ) : (
-                <p className="text-gray-500 text-center py-4">No upcoming live classes scheduled</p>
-              )}
-            </div>
-          </div>
+  <div className="overflow-x-auto">
+    <table className="min-w-full divide-y divide-gray-200">
+      <thead className="bg-gray-50">
+        <tr>
+          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Class Details</th>
+          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Schedule</th>
+          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Students</th>
+          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+        </tr>
+      </thead>
+
+      <tbody className="bg-white divide-y divide-gray-200">
+        {liveClasses && liveClasses.length > 0 ? (
+          liveClasses.map((liveClass) => {
+            const start = new Date(liveClass.scheduledAt);
+            const end = new Date(start.getTime() + liveClass.duration * 60000);
+            const status = getAutoStatus(liveClass.scheduledAt, liveClass.duration);
+
+            return (
+              <tr key={liveClass._id} className="hover:bg-gray-50">
+                
+                {/* Class Details */}
+                <td className="px-6 py-4">
+                  <div className="text-sm font-medium text-gray-900">
+                    {liveClass.title}
+                  </div>
+                  <div className="text-sm text-gray-500">
+                    {liveClass.classId?.name} - {liveClass.classId?.section}
+                  </div>
+                </td>
+
+                {/* Schedule */}
+                <td className="px-6 py-4 text-sm text-gray-500">
+                  <div>{start.toLocaleDateString()}</div>
+                  <div>
+                    {start.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} -{" "}
+                    {end.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  </div>
+                  <div>{liveClass.duration} min</div>
+                </td>
+
+                {/* Status */}
+                <td className="px-6 py-4">
+  <span className={`px-2 py-1 text-xs rounded ${
+    status === 'scheduled'
+      ? 'bg-blue-100 text-blue-800'
+      : status === 'ongoing'
+      ? 'bg-green-100 text-green-800'
+      : 'bg-gray-100 text-gray-800'
+  }`}>
+    {status === 'scheduled' && 'Upcoming'}
+    {status === 'ongoing' && 'Live Now'}
+    {status === 'completed' && 'Completed'}
+  </span>
+</td>
+
+                {/* Students */}
+                <td className="px-6 py-4 text-sm">
+                  {liveClass.attendees?.length || 0} joined
+                </td>
+
+                {/* Actions */}
+              <td className="px-6 py-4">
+  <div className="flex space-x-2">
+
+  <button
+  onClick={() => {
+    if (liveClass.meetingUrl) {
+      window.open(liveClass.meetingUrl, "_blank");
+    } else {
+      setToast({ type: 'error', message: 'Meeting link not available' });
+    }
+  }}
+  className="text-blue-600 hover:text-blue-900 text-sm"
+>
+  Join
+</button>
+
+    <button
+  onClick={() => {
+      console.log("EDIT DATA:", liveClass); // ✅ HERE
+        const formattedDate = formatForInput(liveClass.scheduledAt);
+          console.log("FORM DATA:", formattedDate); // ✅ HERE
+    setIsEditMode(true);
+    setSelectedLiveClass(liveClass);
+
+    setFormData({
+      title: liveClass.title || '',
+      description: liveClass.description || '',
+      classId: liveClass.classId?._id || '',
+      subjectId: liveClass.subjectId?._id || '',
+      scheduledAt: formattedDate,
+      duration: liveClass.duration || '',
+      meetingUrl: liveClass.meetingUrl || '',
+      platform: liveClass.platform || 'zoom'
+    });
+
+    window.scrollTo({ top: 0, behavior: 'smooth' }); // scroll to form
+  }}
+  className="text-green-600 hover:text-green-900 text-sm"
+>
+  Edit
+</button>
+
+    {liveClass.meetingUrl && (
+      <button
+        onClick={() => navigator.clipboard.writeText(liveClass.meetingUrl)}
+        className="text-purple-600 hover:text-purple-900 text-sm"
+      >
+        Copy Link
+      </button>
+    )}
+
+    
+    <button
+      onClick={() => handleDelete(liveClass._id)}
+      className="text-red-600 hover:text-red-900 text-sm"
+    >
+      Delete
+    </button>
+
+  </div>
+</td>
+
+              </tr>
+            );
+          })
+        ) : (
+          <tr>
+            <td colSpan="5" className="text-center py-4 text-gray-500">
+              No live classes found
+            </td>
+          </tr>
+        )}
+      </tbody>
+    </table>
+  </div>
+</div>
         </div>
 
         {toast && (

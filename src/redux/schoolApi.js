@@ -16,6 +16,10 @@ export const schoolApi = createApi({
             ]
           : [{ type: 'School', id: 'LIST' }]
     }),
+    getSchool: builder.query({
+      query: (id) => `/schools/${id}`,
+      providesTags: (result, error, id) => [{ type: 'School', id }]
+    }),
     createSchool: builder.mutation({
       query: (data) => ({
         url: '/schools',
@@ -52,6 +56,7 @@ export const schoolApi = createApi({
 
 export const {
   useGetSchoolsQuery,
+  useGetSchoolQuery,
   useCreateSchoolMutation,
   useUpdateSchoolMutation,
   useDeleteSchoolMutation,

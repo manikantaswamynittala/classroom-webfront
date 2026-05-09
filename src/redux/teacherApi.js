@@ -4,7 +4,7 @@ import { baseQuery } from './baseApi';
 export const teacherApi = createApi({
   reducerPath: 'teacherApi',
   baseQuery,
-  tagTypes: ['TeacherSubjects', 'TeacherStudents', 'Chapters', 'Lessons'],
+  tagTypes: ['TeacherSubjects', 'TeacherStudents', 'TeacherClasses', 'Chapters', 'Lessons'],
   endpoints: (builder) => ({
     // Teacher Subjects
     getTeacherSubjects: builder.query({
@@ -16,6 +16,11 @@ export const teacherApi = createApi({
     getTeacherStudents: builder.query({
       query: () => '/teacher/students',
       providesTags: ['TeacherStudents']
+    }),
+
+    getTeacherClasses: builder.query({
+      query: () => '/teacher/classes',
+      providesTags: ['TeacherClasses']
     }),
 
     // Chapters
@@ -95,6 +100,7 @@ export const teacherApi = createApi({
 export const {
   useGetTeacherSubjectsQuery,
   useGetTeacherStudentsQuery,
+  useGetTeacherClassesQuery,
   useCreateChapterMutation,
   useGetChaptersQuery,
   useUpdateChapterMutation,

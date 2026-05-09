@@ -18,9 +18,14 @@ const AssignClassModal = ({ studentData, onClose, onSuccess }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    if (!studentData?._id) {
+    console.error("Student ID missing!");
+    return;
+  }
+
     try {
       await assignClass({
-        studentId: studentData._id,
+        id: studentData._id,
         classId: selectedClass || null
       }).unwrap();
 

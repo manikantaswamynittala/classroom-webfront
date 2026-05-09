@@ -8,13 +8,23 @@ import AssignAdminModal from '../components/AssignAdminModal';
 import Toast from '../components/Toast';
 import { FaPlus, FaEdit, FaTrash, FaUserShield } from 'react-icons/fa';
 
+
 const ManageSchools = () => {
   const [showSchoolModal, setShowSchoolModal] = useState(false);
   const [showAssignAdminModal, setShowAssignAdminModal] = useState(false);
   const [selectedSchool, setSelectedSchool] = useState(null);
   const [toast, setToast] = useState(null);
 
-  const { data: schools = [], isLoading, error } = useGetSchoolsQuery();
+  
+
+
+  // const { data: schools = [], isLoading, error } = useGetSchoolsQuery();
+  const { data: schools = [] ,isLoading,
+  error } = useGetSchoolsQuery(undefined, {
+  refetchOnFocus: false,
+  refetchOnReconnect: false,
+  refetchOnMountOrArgChange: false,
+});
   const [deleteSchool] = useDeleteSchoolMutation();
 
   const handleCreate = () => {
@@ -50,6 +60,7 @@ const ManageSchools = () => {
   };
 
   return (
+    <>
     <RoleProtectedRoute allowedRoles={[ROLES.SUPER_ADMIN]}>
       <div className="p-6">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
@@ -85,6 +96,9 @@ const ManageSchools = () => {
                 <thead className="bg-gray-50">
                   <tr>
                     <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Name</th>
+                    <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
+  School Logo
+</th>
                     <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Code</th>
                     <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Email</th>
                     <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Phone</th>
@@ -97,6 +111,19 @@ const ManageSchools = () => {
                   {schools.map((school) => (
                     <tr key={school._id} className="hover:bg-gray-50 transition-colors">
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{school.name}</td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+  {school.logo ? (
+    <img
+      src={`http://localhost:5000${school.logo}`}
+      alt={school.name}
+      className="h-12 w-12 rounded-full object-cover border"
+    />
+  ) : (
+    <div className="h-12 w-12 rounded-full bg-gray-200 flex items-center justify-center text-xs text-gray-500">
+      N/A
+    </div>
+  )}
+</td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{school.code || '—'}</td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{school.email || '—'}</td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{school.phone || '—'}</td>
@@ -113,12 +140,21 @@ const ManageSchools = () => {
                         >
                           <FaEdit /> Edit
                         </button>
-                        <button
-                          onClick={() => handleAssignAdmin(school)}
-                          className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-700 hover:bg-blue-100"
-                        >
-                          <FaUserShield /> Assign Admin
-                        </button>
+                    {school.admin ? (
+  <button
+    onClick={() => handleAssignAdmin(school)}
+    className="inline-flex items-center gap-2 rounded-lg border border-yellow-200 bg-yellow-50 px-3 py-2 text-sm text-yellow-700 hover:bg-yellow-100"
+  >
+    <FaUserShield /> Reassign Admin
+  </button>
+) : (
+  <button
+    onClick={() => handleAssignAdmin(school)}
+    className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-700 hover:bg-blue-100"
+  >
+    <FaUserShield /> Assign Admin
+  </button>
+)}
                         <button
                           onClick={() => handleDelete(school._id)}
                           className="inline-flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 hover:bg-red-100"
@@ -134,7 +170,13 @@ const ManageSchools = () => {
           )}
         </div>
 
-        <Modal isOpen={showSchoolModal} onClose={() => setShowSchoolModal(false)} title={selectedSchool ? 'Edit School' : 'Create School'} size="lg">
+       
+
+        {toast && <Toast type={toast.type} message={toast.message} onClose={() => setToast(null)} duration={3000} />}
+      </div>
+    </RoleProtectedRoute>
+
+     <Modal isOpen={showSchoolModal} onClose={() => setShowSchoolModal(false)} title={selectedSchool ? 'Edit School' : 'Create School'} size="lg">
           <SchoolModal
             school={selectedSchool}
             onClose={() => setShowSchoolModal(false)}
@@ -152,10 +194,7 @@ const ManageSchools = () => {
             />
           ) : null}
         </Modal>
-
-        {toast && <Toast type={toast.type} message={toast.message} onClose={() => setToast(null)} duration={3000} />}
-      </div>
-    </RoleProtectedRoute>
+        </>
   );
 };
 

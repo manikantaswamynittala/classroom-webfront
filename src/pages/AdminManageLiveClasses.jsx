@@ -11,6 +11,7 @@ import LiveClassFormModal from '../components/LiveClassFormModal';
 import LiveClassDetailsModal from '../components/LiveClassDetailsModal';
 import AttendanceModal from '../components/AttendanceModal';
 
+
 const AdminManageLiveClasses = () => {
   const [toast, setToast] = useState(null);
   const [viewMode, setViewMode] = useState('table'); // 'table' or 'card'
@@ -326,7 +327,7 @@ const AdminManageLiveClasses = () => {
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Class Details</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Schedule</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Students</th>
+                    {/* <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Students</th> */}
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
                   </tr>
                 </thead>
@@ -353,9 +354,9 @@ const AdminManageLiveClasses = () => {
                         <td className="px-6 py-4">
                           {getStatusBadge(liveClass.status)}
                         </td>
-                        <td className="px-6 py-4">
+                        {/* <td className="px-6 py-4">
                           <div className="text-sm text-gray-900">{liveClass.attendees?.length || 0} joined</div>
-                        </td>
+                        </td> */}
                         <td className="px-6 py-4">
                           <div className="flex space-x-2">
                             <button
@@ -367,7 +368,7 @@ const AdminManageLiveClasses = () => {
                             >
                               View
                             </button>
-                            <button
+                            {/* <button
                               onClick={() => {
                                 setSelectedLiveClass(liveClass);
                                 setShowEditModal(true);
@@ -375,7 +376,7 @@ const AdminManageLiveClasses = () => {
                               className="text-green-600 hover:text-green-900 text-sm"
                             >
                               Edit
-                            </button>
+                            </button> */}
                             {liveClass.meetingUrl && (
                               <button
                                 onClick={() => copyMeetingLink(liveClass.meetingUrl)}
@@ -384,7 +385,7 @@ const AdminManageLiveClasses = () => {
                                 Copy Link
                               </button>
                             )}
-                            <button
+                            {/* <button
                               onClick={() => {
                                 setSelectedLiveClass(liveClass);
                                 setShowAttendanceModal(true);
@@ -392,8 +393,8 @@ const AdminManageLiveClasses = () => {
                               className="text-orange-600 hover:text-orange-900 text-sm"
                             >
                               Attendance
-                            </button>
-                            <select
+                            </button> */}
+                            {/* <select
                               value={liveClass.status}
                               onChange={(e) => handleStatusChange(liveClass._id, e.target.value)}
                               className="text-xs border border-gray-300 rounded px-2 py-1"
@@ -402,13 +403,13 @@ const AdminManageLiveClasses = () => {
                               <option value="ongoing">Live Now</option>
                               <option value="completed">Completed</option>
                               <option value="cancelled">Cancelled</option>
-                            </select>
-                            <button
+                            </select> */}
+                            {/* <button
                               onClick={() => handleDelete(liveClass._id)}
                               className="text-red-600 hover:text-red-900 text-sm"
                             >
                               Delete
-                            </button>
+                            </button> */}
                           </div>
                         </td>
                       </tr>

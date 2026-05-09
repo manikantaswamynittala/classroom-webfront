@@ -265,7 +265,6 @@ const TeacherUploadLesson = () => {
                 <option value="video">Video</option>
                 <option value="pdf">PDF Notes</option>
                 <option value="notes">Text Notes</option>
-                <option value="assignment">Assignment</option>
               </select>
             </div>
 
